@@ -1,0 +1,527 @@
+﻿@page "/panel/users/create"
+@attribute [Authorize(Policy = "AdminOrManager")]
+@inherits BaseComponent
+@layout PanelLayout
+
+<PageTitle>Create User - Reservation System</PageTitle>
+
+<div class="create-user-modern">
+    <div class="page-header-create">
+        <div class="header-content-create">
+            <div class="header-navigation">
+                <button class="back-button" @onclick="NavigateToUserList" aria-label="بازگشت به لیست کاربران">
+                    <i class="fas fa-arrow-right"></i>
+                    <span>بازگشت به لیست کاربران</span>
+                </button>
+            </div>
+            <div class="header-title-section">
+                <div class="page-icon-create">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <div class="page-title-info">
+                    <h1 class="page-title-create">ایجاد کاربر جدید</h1>
+                    <p class="page-subtitle-create">اطلاعات کاربر جدید را وارد کنید</p>
+                </div>
+            </div>
+
+            <!-- Progress Indicator -->
+            <div class="progress-indicator">
+                <div class="progress-step @(currentStep == 1 ? "active" : "")" data-step="1">
+                    <span class="step-number">۱</span>
+                    <span class="step-title">اطلاعات شخصی</span>
+                </div>
+                <div class="progress-line @(currentStep > 1 ? "active" : "")"></div>
+                <div class="progress-step @(currentStep == 2 ? "active" : "")" data-step="2">
+                    <span class="step-number">۲</span>
+                    <span class="step-title">اطلاعات ورود</span>
+                </div>
+                <div class="progress-line @(currentStep > 2 ? "active" : "")"></div>
+                <div class="progress-step @(currentStep == 3 ? "active" : "")" data-step="3">
+                    <span class="step-number">۳</span>
+                    <span class="step-title">نقش و وضعیت</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-container-modern">
+        <EditForm Model="registerUserDto" OnValidSubmit="HandleSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            @if (validationErrors.ContainsKey("General"))
+            {
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>@validationErrors["General"]</span>
+                </div>
+            }
+
+            <!-- Step 1: Personal Information -->
+            <div class="form-section-modern @(currentStep == 1 ? "active" : "")">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="section-title-info">
+                        <h2 class="section-title">اطلاعات کاربر</h2>
+                        <p class="section-description">اطلاعات شخصی کاربر را وارد کنید</p>
+                    </div>
+                </div>
+
+                <div class="form-grid-modern">
+                    <div class="form-group-modern">
+                        <label for="firstName" class="form-label required">نام</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-user input-icon"></i>
+                            <input id="firstName" type="text" @bind="registerUserDto.FirstName"
+                            class="form-input-modern @GetValidationClass("FirstName")"
+                            placeholder="نام" required />
+                        </div>
+                        @if (validationErrors.ContainsKey("FirstName"))
+                        {
+                            <span class="validation-error-modern">@validationErrors["FirstName"]</span>
+                        }
+                    </div>
+
+                    <div class="form-group-modern">
+                        <label for="lastName" class="form-label required">نام خانوادگی</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-user-tag input-icon"></i>
+                            <input id="lastName" type="text" @bind="registerUserDto.LastName"
+                            class="form-input-modern @GetValidationClass("LastName")"
+                            placeholder="نام خانوادگی" required />
+                        </div>
+                        @if (validationErrors.ContainsKey("LastName"))
+                        {
+                            <span class="validation-error-modern">@validationErrors["LastName"]</span>
+                        }
+                    </div>
+
+                    <div class="form-group-modern">
+                        <label for="email" class="form-label required">ایمیل</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-envelope input-icon"></i>
+                            <input id="email" type="email" @bind="registerUserDto.Email"
+                            class="form-input-modern @GetValidationClass("Email")"
+                            placeholder="example@mail.com" required />
+                        </div>
+                        @if (validationErrors.ContainsKey("Email"))
+                        {
+                            <span class="validation-error-modern">@validationErrors["Email"]</span>
+                        }
+                    </div>
+
+                    <div class="form-group-modern">
+                        <label for="jobTitle" class="form-label required">شغل</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-briefcase input-icon"></i>
+                            <input id="jobTitle" type="text" @bind="registerUserDto.JobTitle"
+                            class="form-input-modern @GetValidationClass("JobTitle")"
+                            placeholder="شغل کاربر" required />
+                        </div>
+                        @if (validationErrors.ContainsKey("JobTitle"))
+                        {
+                            <span class="validation-error-modern">@validationErrors["JobTitle"]</span>
+                        }
+                    </div>
+
+                    <div class="form-group-modern">
+                        <label for="idCode" class="form-label required">کد ملی</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-id-card input-icon"></i>
+                            <input id="idCode" type="text" @bind="registerUserDto.IdCode"
+                            class="form-input-modern @GetValidationClass("IdCode")"
+                            placeholder="کد ملی" required />
+                        </div>
+                        @if (validationErrors.ContainsKey("IdCode"))
+                        {
+                            <span class="validation-error-modern">@validationErrors["IdCode"]</span>
+                        }
+                    </div>
+
+                    <div class="form-group-modern">
+                        <label for="phoneNumber" class="form-label">شماره همراه</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-phone input-icon"></i>
+                            <input id="phoneNumber" type="tel" @bind="registerUserDto.Phone"
+                            class="form-input-modern" placeholder="شماره همراه" />
+                        </div>
+                    </div>
+
+                    <div class="form-group-modern">
+                        <label for="company" class="form-label">محل کار</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-building input-icon"></i>
+                            <input id="company" type="text" @bind="registerUserDto.Company"
+                            class="form-input-modern" placeholder="محل کار" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-step-actions">
+                    <button type="button" class="btn-modern btn-secondary-modern" @onclick="NavigateToUserList">
+                        <i class="fas fa-times"></i>
+                        <span>انصراف</span>
+                    </button>
+                    <button type="button" class="btn-modern btn-primary-modern" @onclick="NextStep">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>بعدی</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Account Information -->
+            <div class="form-section-modern @(currentStep == 2 ? "active" : "")">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-key"></i>
+                    </div>
+                    <div class="section-title-info">
+                        <h2 class="section-title">اطلاعات ورود</h2>
+                        <p class="section-description">رمز عبور و تکرار آن را وارد کنید</p>
+                    </div>
+                </div>
+
+                <div class="form-grid-modern">
+                    <div class="form-group-modern full-width">
+                        <label for="password" class="form-label required">رمز عبور</label>
+                        <div class="input-wrapper password-input-modern">
+                            <i class="fas fa-lock input-icon"></i>
+                            <input id="password" type="@(showPassword ? "text" : "password")"
+                            @bind="registerUserDto.Password"
+                            class="form-input-modern @GetValidationClass("Password")"
+                            placeholder="رمز عبور" required />
+                            <button type="button" class="password-toggle-modern" @onclick="TogglePasswordVisibility">
+                                <i class="fas @(showPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                            </button>
+                        </div>
+
+                        <div class="password-requirements">
+                            <ul>
+                                <li class="@(HasUppercase(registerUserDto.Password) ? "valid" : "")">حرف بزرگ انگلیسی</li>
+                                <li class="@(HasLowercase(registerUserDto.Password) ? "valid" : "")">حرف کوچک انگلیسی</li>
+                                <li class="@(HasNumber(registerUserDto.Password) ? "valid" : "")">عدد</li>
+                                <li class="@(HasSpecialChar(registerUserDto.Password) ? "valid" : "")">کاراکتر خاص</li>
+                            </ul>
+                        </div>
+
+                        @if (validationErrors.ContainsKey("Password"))
+                        {
+                            <span class="validation-error-modern">@validationErrors["Password"]</span>
+                        }
+                    </div>
+
+                    <div class="form-group-modern full-width">
+                        <label for="confirmPassword" class="form-label required">تکرار رمز عبور</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-lock input-icon"></i>
+                            <input id="confirmPassword" type="password" @bind="registerUserDto.ConfirmPassword"
+                            class="form-input-modern @GetValidationClass("ConfirmPassword")"
+                            placeholder="تکرار رمز عبور" required />
+                        </div>
+                        @if (validationErrors.ContainsKey("ConfirmPassword"))
+                        {
+                            <span class="validation-error-modern">@validationErrors["ConfirmPassword"]</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-step-actions">
+                    <button type="button" class="btn-modern btn-secondary-modern" @onclick="PreviousStep">
+                        <i class="fas fa-arrow-right"></i>
+                        <span>قبلی</span>
+                    </button>
+                    <button type="button" class="btn-modern btn-primary-modern" @onclick="NextStep">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>بعدی</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Role & Status -->
+            <div class="form-section-modern @(currentStep == 3 ? "active" : "")">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="section-title-info">
+                        <h2 class="section-title">نقش و وضعیت کاربر</h2>
+                        <p class="section-description">نقش و وضعیت اکانت را تعیین کنید و پیش‌نمایش را ببینید</p>
+                    </div>
+                </div>
+
+                <div class="form-grid-modern">
+                    <div class="form-group-modern">
+                        <label class="form-label">نقش کاربر</label>
+                        <div class="select-wrapper">
+                            <i class="fas fa-shield-alt input-icon"></i>
+                            <select @bind="registerUserDto.Role" class="form-select-modern">
+                                @foreach (var role in Enum.GetValues(typeof(UserRole)).Cast<UserRole>())
+                                {
+                                    <option value="@role">@role</option>
+                                }
+                            </select>
+                            <i class="fas fa-chevron-down select-arrow"></i>
+                        </div>
+                    </div>
+
+                    <div class="toggle-control">
+                        <label class="toggle-label-modern">
+                            <input type="checkbox" @bind="registerUserDto.IsActive" class="toggle-input-modern" />
+                            <span class="toggle-switch-modern"></span>
+                            <div class="toggle-content">
+                                <span class="toggle-title">اکانت فعال است</span>
+                                <span class="toggle-description">کاربر می‌تواند وارد سیستم شود</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Preview Section -->
+                <div class="preview-card">
+                    <div class="preview-header">
+                        <h4>پیش‌نمایش کاربر</h4>
+                    </div>
+                    <div class="preview-content">
+                        <div class="preview-item">
+                            <span class="preview-label">نام کامل:</span>
+                            <span class="preview-value">@($"{registerUserDto.FirstName} {registerUserDto.LastName}")</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">ایمیل:</span>
+                            <span class="preview-value">@registerUserDto.Email</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">شغل:</span>
+                            <span class="preview-value">@registerUserDto.JobTitle</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">نقش:</span>
+                            <span class="preview-value">@registerUserDto.Role</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">وضعیت:</span>
+                            <span class="preview-value status @(registerUserDto.IsActive ? "active" : "inactive")">
+                                @(registerUserDto.IsActive ? "فعال" : "غیرفعال")
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-step-actions">
+                    <button type="button" class="btn-modern btn-secondary-modern" @onclick="PreviousStep">
+                        <i class="fas fa-arrow-right"></i>
+                        <span>قبلی</span>
+                    </button>
+                    <button type="submit" class="btn-modern btn-primary-modern" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-small"></span>
+                            <span>در حال ایجاد...</span>
+                        }
+                        else
+                        {
+                            <i class="fas fa-save"></i>
+                            <span>ایجاد کاربر</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </EditForm>
+    </div>
+
+    @if (showSuccessMessage)
+    {
+        <div class="success-toast-modern" role="alert" aria-label="پیام موفقیت">
+            <div class="toast-content">
+                <i class="fas fa-check-circle"></i>
+                <div class="toast-text">
+                    <span class="toast-title">موفقیت‌آمیز!</span>
+                    <span class="toast-message">کاربر با موفقیت ایجاد شد</span>
+                </div>
+            </div>
+            <div class="toast-progress"></div>
+        </div>
+    }
+</div>
+
+
+@code {
+    private RegisterUserDto registerUserDto = new() { Role = UserRole.User, IsActive = true };
+    private Dictionary<string, string> validationErrors = new();
+    private bool isSubmitting = false;
+    private bool showSuccessMessage = false;
+    private bool showPassword = false;
+    private int currentStep = 1;
+
+    protected override Task OnInitializedAsync()
+    {
+        return base.OnInitializedAsync();
+    }
+    private async Task HandleSubmit()
+    {
+        if (isSubmitting) return;
+
+        validationErrors.Clear();
+        if (!ValidateForm()) return;
+
+        try
+        {
+            isSubmitting = true;
+
+            var response = await Http.PostAsJsonAsync("api/users/register", registerUserDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                showSuccessMessage = true;
+                if (showSuccessMessage) // Only navigate if toast hasn't been closed
+                {
+                    Navigation.NavigateTo("/panel/users");
+                }
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+                if (errorContent != null && errorContent.Any())
+                {
+                    foreach (var error in errorContent)
+                    {
+                        validationErrors[error.Key] = error.Value;
+                    }
+                }
+                else
+                {
+                    validationErrors["General"] = "Failed to create user. Please try again.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            validationErrors["General"] = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
+    }
+
+    private bool ValidateForm()
+    {
+        bool isValid = true;
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.FirstName))
+        {
+            validationErrors["FirstName"] = "نام را وارد کنید";
+            isValid = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.LastName))
+        {
+            validationErrors["LastName"] = "نام خانوادگی را وارد کنید";
+            isValid = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.JobTitle))
+        {
+            validationErrors["JobTitle"] = "عنوان شغل را وارد کنید";
+            isValid = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.IdCode))
+        {
+            validationErrors["IdCode"] = "کد ملی را وارد کنید";
+            isValid = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.Email))
+        {
+            validationErrors["Email"] = "ایمیل را وارد نمایید";
+            isValid = false;
+        }
+        else if (!IsValidEmail(registerUserDto.Email))
+        {
+            validationErrors["Email"] = "ایمیل را درست وارد نمایید";
+            isValid = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.Password))
+        {
+            validationErrors["Password"] = "پسورد جدید را وارد کنید";
+            isValid = false;
+        }
+        else if (!IsValidPassword(registerUserDto.Password))
+        {
+            validationErrors["Password"] = "پسورد باید شامل کاراکتر های مورد نیاز باشد";
+            isValid = false;
+        }
+
+        if (registerUserDto.Password != registerUserDto.ConfirmPassword)
+        {
+            validationErrors["ConfirmPassword"] = "پسورد جدید و تکرار ان همخوانی ندارد";
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    private bool IsValidEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return false;
+        try
+        {
+            var addr = new System.Net.Mail.MailAddress(email);
+            return addr.Address == email;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private bool IsValidPassword(string password)
+    {
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+            return false;
+
+        return HasUppercase(password) && HasLowercase(password) && HasNumber(password) && HasSpecialChar(password);
+    }
+
+    private bool HasUppercase(string password) => !string.IsNullOrEmpty(password) && password.Any(char.IsUpper);
+    private bool HasLowercase(string password) => !string.IsNullOrEmpty(password) && password.Any(char.IsLower);
+    private bool HasNumber(string password) => !string.IsNullOrEmpty(password) && password.Any(char.IsDigit);
+    private bool HasSpecialChar(string password) => !string.IsNullOrEmpty(password) && password.Any(c => "!@#$%^&*()_+-=[]{}|;':\",./<>?".Contains(c));
+
+    private string GetValidationClass(string fieldName)
+    {
+        return validationErrors.ContainsKey(fieldName) ? "error" : "";
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private void SelectRole(UserRole role)
+    {
+        registerUserDto.Role = role;
+        StateHasChanged();
+    }
+
+    private void NavigateToUserList()
+    {
+        Navigation.NavigateTo("/panel/users");
+    }
+    private void NextStep()
+    {
+        if (currentStep < 3)
+            currentStep++;
+    }
+
+    private void PreviousStep()
+    {
+        if (currentStep > 1)
+            currentStep--;
+    }
+}

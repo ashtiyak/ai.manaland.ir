@@ -1,0 +1,523 @@
+﻿@page "/panel/users"
+@attribute [Authorize(Policy = "AdminOrManager")]
+@inherits BaseComponent
+@layout PanelLayout
+
+
+<div class="users-container">
+    <header class="page-header">
+        <div class="header-content">
+            <div class="header-info">
+                <h1 class="page-title">
+                    <i class="fas fa-users"></i>
+                    مدیریت کاربران
+                </h1>
+                <p class="page-subtitle">بررسی و مدیریت کاربران سیستم</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary" @onclick="NavigateToCreateUser" aria-label="کاربر جدید">
+                    <i class="fas fa-user-plus"></i>
+                    کاربر جدید
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="content-wrapper">
+        <div class="stats-section">
+            <div class="stats-grid">
+                <div class="stat-card total">
+                    <div class="stat-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>@users.Count</h3>
+                        <p>مجموع کاربران</p>
+                    </div>
+                </div>
+                <div class="stat-card active">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>@users.Count(u => u.IsActive)</h3>
+                        <p>کاربران فعال</p>
+                    </div>
+                </div>
+                <div class="stat-card admins">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>@users.Count(u => u.Role == UserRole.Admin)</h3>
+                        <p>مدیر سایت</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <!-- Filters -->
+        <div class="filters-section">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="searchQuery">جستجو کاربران</label>
+                    <input id="searchQuery" type="text" @bind="searchQuery" @bind:event="oninput" @bind:after="ApplyFiltersAndSort" class="form-control" placeholder="جستجو بر اساس نام، ایمیل یا محل کار..." aria-label="جستجوی کاربران" />
+                </div>
+
+                <div class="filter-group">
+                    <label for="roleFilter">نقش کاربران</label>
+                    <select id="roleFilter" @bind="selectedRole" @bind:after="ApplyFiltersAndSort" class="filter-select" aria-label="فیلتر بر اساس نقش کاربران">
+                        <option value="">همه</option>
+                        @foreach (UserRole role in Enum.GetValues(typeof(UserRole)))
+                        {
+                            <option value="@role">@GetRoleDisplayName(role)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="statusFilter">وضعیت</label>
+                    <select id="statusFilter" @bind="selectedStatus" @bind:after="ApplyFiltersAndSort" class="filter-select" aria-label="فیلتر بر اساس وضعیت">
+                        <option value="">همه</option>
+                        <option value="active">فعال</option>
+                        <option value="inactive">غیر فعال</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="companyFilter">محل کار</label>
+                    <select id="companyFilter" @bind="selectedCompany" @bind:after="ApplyFiltersAndSort" class="filter-select" aria-label="فیلتر بر اساس محل کار">
+                        <option value="">همه</option>
+                        @foreach (var company in companies)
+                        {
+                            <option value="@company">@company</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <button class="btn btn-secondary" @onclick="ResetFilters" aria-label="پاک کردن فیلترها">
+                        <i class="fas fa-undo"></i>
+                        پاک کردن
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users List -->
+        @if (isLoading)
+        {
+            <div class="loading-container">
+                <div class="loading-spinner">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>در حال بارگذاری کاربران...</p>
+                </div>
+            </div>
+        }
+        else if (filteredUsers == null || !filteredUsers.Any())
+        {
+            <div class="no-users">
+                <div class="empty-state">
+                    <i class="fas fa-user-times"></i>
+                    <h3>کاربری یافت نشد</h3>
+                    <p>می‌توانید اولین کاربر را ایجاد کنید.</p>
+                    <button class="btn btn-primary" @onclick="NavigateToCreateUser" aria-label="ثبت کاربر">
+                        <i class="fas fa-user-plus"></i>
+                        ثبت کاربر
+                    </button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-striped" role="grid" aria-label="جدول کاربران">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>نام و نام خانوادگی</th>
+                            <th>ایمیل / تماس</th>
+                            <th>کد ملی</th>
+                            <th>نقش</th>
+                            <th>محل کار</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in filteredUsers)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <i class="fas fa-user"></i>
+                                        @user.FirstName @user.LastName
+                                    </div>
+                                </td>
+                                <td>
+                                    <div><i class="fas fa-envelope"></i> @user.Email</div>
+                                    @if (!string.IsNullOrEmpty(GetUserPhone(user)))
+                                    {
+                                        <div><i class="fas fa-phone"></i> @GetUserPhone(user)</div>
+                                    }
+                                </td>
+                                <td>@user.IdCode</td>
+                                <td><span class="badge @GetRoleClass(user.Role)">@GetRoleDisplayName(user.Role)</span></td>
+                                <td>@(user.Company ?? "-")</td>
+                                <td>
+                                    <span class="badge @(user.IsActive ? "bg-success" : "bg-secondary")">
+                                        @(user.IsActive ? "فعال" : "غیر فعال")
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        @{
+                                            if (user.IsActive)
+                                            {
+                                                <button class="btn btn-sm btn-info" @onclick="() => EditUser(user.Id)" aria-label="ویرایش کاربر">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-sm btn-info" @onclick="() => ActiveUser(user.Id)" aria-label="فعال کردن">
+                                                    <i class="fas form-actions"></i>
+                                                </button>
+                                            }
+                                        }
+
+                                        <button class="btn btn-sm btn-danger" @onclick="() => ResetPasswordUser(user.Id)" aria-label="تغییر پسورد">
+                                            <i class="fas fa-key"></i>
+                                        </button>
+
+                                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteUser(user)" aria-label="حذف کاربر">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Delete Confirmation Modal -->
+        @if (userToDelete != null)
+        {
+            <div class="modal-overlay" @onclick="CancelDelete">
+                <div class="modal-content" @onclick:stopPropagation="true" role="dialog" aria-label="حذف کاربر">
+                    <div class="modal-header">
+                        <h3>حذف کاربر</h3>
+                        <button class="modal-close" @onclick="CancelDelete" aria-label="بستن">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="user-summary">
+                            <h4>@userToDelete.FirstName @userToDelete.LastName</h4>
+                            <p>@userToDelete.Email</p>
+                            <p>@GetRoleDisplayName(userToDelete.Role)</p>
+                        </div>
+                        <p>آیا از حذف این کاربر اطمینان دارید؟</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @onclick="CancelDelete" aria-label="انصراف">انصراف</button>
+                        <button class="btn btn-danger" @onclick="ConfirmDelete" disabled="@isDeletingUser" aria-label="تایید حذف کاربر">
+                            @if (isDeletingUser)
+                            {
+                                <i class="fas fa-spinner fa-spin"></i>
+                            }
+                            else
+                            {
+                                <i class="fas fa-trash"></i>
+                            }
+                            حذف کاربر
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Toast Messages -->
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="toast toast-error" role="alert" aria-label="پیام خطا">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>@errorMessage</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private bool isLoading = true;
+    private List<UserListDto> users = new();
+    private List<UserListDto> filteredUsers = new();
+    private List<string> companies = new();
+    private string searchQuery = "";
+    private string selectedRole = "";
+    private string selectedStatus = "";
+    private string selectedCompany = "";
+    private string sortBy = "name";
+    private UserListDto? userToDelete;
+    private bool isDeletingUser = false;
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        await LoadUsers();
+    }
+
+    private async Task LoadUsers()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = string.Empty;
+            StateHasChanged();
+
+            var response = await Http.GetAsync("api/users");
+            if (response.IsSuccessStatusCode)
+            {
+                users = await response.Content.ReadFromJsonAsync<List<UserListDto>>() ?? new();
+                companies = users.Where(u => !string.IsNullOrEmpty(u.Company))
+                    .Select(u => u.Company!)
+                    .Distinct()
+                    .OrderBy(c => c)
+                    .ToList();
+                ApplyFiltersAndSort();
+            }
+            else
+            {
+                errorMessage = "Failed to load users. Please try again.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading users: {ex.Message}");
+            errorMessage = "An error occurred while loading users.";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void OnSearchChanged(ChangeEventArgs e)
+    {
+        searchQuery = e.Value?.ToString() ?? "";
+        ApplyFiltersAndSort();
+    }
+
+    private void OnFilterChanged()
+    {
+        ApplyFiltersAndSort();
+    }
+
+    private void OnSortChanged()
+    {
+        ApplyFiltersAndSort();
+    }
+
+    private void ApplyFiltersAndSort()
+    {
+        try
+        {
+            var filtered = users.Where(user =>
+                (string.IsNullOrEmpty(searchQuery) ||
+                 user.FirstName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                 user.LastName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                 user.Email.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                 (!string.IsNullOrEmpty(user.Company) && user.Company.Contains(searchQuery, StringComparison.OrdinalIgnoreCase))) &&
+                (string.IsNullOrEmpty(selectedRole) || user.Role.ToString() == selectedRole) &&
+                (string.IsNullOrEmpty(selectedStatus) || user.IsActive == ParseStatusFilter(selectedStatus)) &&
+                (string.IsNullOrEmpty(selectedCompany) || user.Company == selectedCompany)
+            );
+
+            filteredUsers = sortBy switch
+            {
+                "name" => filtered.OrderBy(u => u.FirstName).ThenBy(u => u.LastName).ToList(),
+                "email" => filtered.OrderBy(u => u.Email).ToList(),
+                "role" => filtered.OrderBy(u => u.Role).ThenBy(u => u.FirstName).ToList(),
+                "company" => filtered.OrderBy(u => u.Company).ThenBy(u => u.FirstName).ToList(),
+                _ => filtered.OrderBy(u => u.FirstName).ToList()
+            };
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error applying filters: {ex.Message}");
+            filteredUsers = users.ToList();
+            StateHasChanged();
+        }
+    }
+
+    // Helper Methods
+    private bool ParseStatusFilter(string statusFilter)
+    {
+        return statusFilter?.ToLower() switch
+        {
+            "active" => true,
+            "true" => true,
+            "inactive" => false,
+            "false" => false,
+            _ => true
+        };
+    }
+
+    private string GetRoleDisplayName(UserRole role)
+    {
+        return role switch
+        {
+            UserRole.Admin => "Administrator",
+            UserRole.Manager => "Manager",
+            UserRole.User => "User",
+            _ => role.ToString()
+        };
+    }
+
+    private string GetRoleClass(UserRole role)
+    {
+        return role.ToString().ToLower();
+    }
+
+    private string GetUserPhone(UserListDto user)
+    {
+        // Since UserListDto doesn't have PhoneNumber, check if it has Phone property
+        // or return from a different source
+        return string.Empty; // Modify based on your DTO structure
+    }
+
+    private int GetRecentUsersCount()
+    {
+        // Since CreatedAt might not be available, return 0 or implement based on available data
+        try
+        {
+            // If you have a date field in UserListDto, use it here
+            return 0; // Placeholder - modify based on your DTO
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private void ResetFilters()
+    {
+        searchQuery = string.Empty;
+        selectedRole = string.Empty;
+        selectedStatus = string.Empty;
+        selectedCompany = string.Empty;
+
+        filteredUsers = users.ToList();
+        StateHasChanged();
+    }
+
+    private string GetFilterMessage()
+    {
+        var totalCount = users?.Count ?? 0;
+        var filteredCount = filteredUsers?.Count ?? 0;
+
+        if (filteredCount == totalCount)
+            return $"Showing all {totalCount} users";
+
+        return $"Showing {filteredCount} of {totalCount} users";
+    }
+
+    // Navigation Methods
+    private void NavigateToCreateUser()
+    {
+        try
+        {
+            Navigation.NavigateTo("/panel/users/create");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Failed to navigate to create user page.";
+        }
+    }
+
+
+
+    private void EditUser(int userId)
+    {
+        try
+        {
+            Navigation.NavigateTo($"/panel/users/edit/{userId}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Navigation error: {ex.Message}");
+            errorMessage = "Failed to navigate to edit user page.";
+        }
+    }
+
+
+    private void DeleteUser(UserListDto user)
+    {
+        userToDelete = user;
+    }
+
+    private async Task ConfirmDelete()
+    {
+        if (userToDelete == null) return;
+
+        try
+        {
+            isDeletingUser = true;
+            StateHasChanged();
+
+            var response = await Http.DeleteAsync($"api/users/{userToDelete.Id}");
+            if (response.IsSuccessStatusCode)
+            {
+                users.Remove(userToDelete);
+                ApplyFiltersAndSort();
+            }
+            else
+            {
+                errorMessage = "Failed to delete user. Please try again.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error deleting user: {ex.Message}");
+            errorMessage = "An error occurred while deleting the user.";
+        }
+        finally
+        {
+            isDeletingUser = false;
+            userToDelete = null;
+            StateHasChanged();
+        }
+    }
+
+    private void CancelDelete()
+    {
+        userToDelete = null;
+    }
+    private async Task ActiveUser(int id)
+    {
+        ActiveUserCommand model = new ActiveUserCommand
+            {
+                Id = id
+            };
+        var response = await Http.PostAsJsonAsync($"api/users/ActiveUser", model);
+
+        if (response.IsSuccessStatusCode)
+        {
+
+            Navigation.NavigateTo("/panel/users");
+
+        }
+        StateHasChanged();
+
+    }
+    private void ResetPasswordUser(int userid)
+    {
+        Navigation.NavigateTo($"/panel/users/ResetPassword/{userid}");
+    }
+}

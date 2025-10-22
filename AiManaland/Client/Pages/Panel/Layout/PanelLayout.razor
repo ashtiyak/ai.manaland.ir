@@ -1,0 +1,279 @@
+@inherits LayoutComponentBase
+@attribute [Authorize(Policy = "AdminOrManagerOrPaymentUser")]
+@inject NavigationManager Navigation
+@inject HttpClient Http
+
+<div class="modern-panel-layout @(isDarkMode ? "dark-mode" : "") @(sidebarCollapsed ? "sidebar-collapsed" : "")" dir="rtl">
+    <nav class="modern-sidebar @(sidebarCollapsed ? "collapsed" : "")">
+        <div class="sidebar-header">
+            <div class="brand-logo">
+                <div class="logo-icon">
+                    <i class="fas fa-hotel"></i>
+                </div>
+                <div class="logo-text">
+                    <span class="brand-name">نمونه</span>
+                    <span class="brand-subtitle">مدیریت</span>
+                </div>
+            </div>
+            <button class="sidebar-toggle desktop-toggle" @onclick="ToggleSidebar">
+                <i class="fas @(sidebarCollapsed ? "fa-angle-left" : "fa-angle-right")"></i>
+            </button>
+        </div>
+
+        <div class="sidebar-search">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="جستجوی منو..." @bind="searchQuery" @oninput="FilterMenu" />
+            </div>
+        </div>
+
+        <div class="sidebar-menu">
+            <div class="menu-section">
+                <div class="section-label">
+                    <span>اصلی</span>
+                </div>
+                <ul class="menu-items">
+                    <li class="menu-item @GetActiveClass("/panel/users")">
+                        <a href="/panel/users" class="menu-link">
+                            <div class="menu-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <span class="menu-text">ثبت کاربر</span>
+                        </a>
+                    </li>
+
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-section">
+                <div class="user-avatar">
+                    @if (!string.IsNullOrEmpty(userAvatar))
+                    {
+                        <img src="@userAvatar" alt="کاربر" />
+                    }
+                    else
+                    {
+                        <div class="avatar-placeholder">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    }
+                </div>
+                <div class="user-info">
+                    <div class="user-name">@(currentUser?.FirstName ?? "مدیر") @(currentUser?.LastName ?? "کاربر")</div>
+                    <div class="user-role">مدیر سیستم</div>
+                </div>
+                <button class="user-menu-btn" @onclick="ToggleUserMenu">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <header class="modern-header">
+            <div class="header-left">
+                <button class="mobile-menu-toggle" @onclick="ToggleSidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="breadcrumb-container">
+                    <nav class="breadcrumb">
+                        <a href="/panel" class="breadcrumb-item">
+                            <i class="fas fa-home"></i>
+                        </a>
+                        <i class="fas fa-chevron-left breadcrumb-separator"></i>
+                        <span class="breadcrumb-current"></span>
+                    </nav>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="global-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="جستجوی همه‌چیز..." />
+                    <span class="search-shortcut">Ctrl+K</span>
+                </div>
+            </div>
+
+        </header>
+
+        <main class="modern-content">
+            <div class="content-wrapper">
+                @Body
+            </div>
+        </main>
+
+        <footer class="modern-footer">
+            <div class="footer-right">
+                <span>نسخه ۲.۰.۰</span>
+                <span class="footer-separator">|</span>
+                <a href="/panel/help">راهنما</a>
+                <span class="footer-separator">|</span>
+                <a href="/panel/docs">مستندات</a>
+            </div>
+        </footer>
+    </div>
+
+    @if (sidebarCollapsed && isMobile)
+    {
+        <div class="sidebar-overlay" @onclick="CloseSidebar"></div>
+    }
+
+    @if (showUserMenu)
+    {
+        <div class="popup-menu user-popup-menu">
+            <button class="popup-item" @onclick="NavigateToProfile">
+                <i class="fas fa-user"></i>
+                <span>پروفایل</span>
+            </button>
+            <button class="popup-item" @onclick="NavigateToSettings">
+                <i class="fas fa-cog"></i>
+                <span>تنظیمات</span>
+            </button>
+            <div class="popup-divider"></div>
+            <button class="popup-item logout" @onclick="HandleLogout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>خروج</span>
+            </button>
+        </div>
+    }
+</div>
+
+
+
+@code {
+    private bool sidebarCollapsed = false;
+    private bool isDarkMode = false;
+    private bool showUserDropdown = false;
+    private bool showNotifications = false;
+    private bool showUserMenu = false;
+    private bool financeMenuOpen = false;
+    private bool isMobile = false;
+    private string searchQuery = "";
+    private string userAvatar = "";
+    private Application.DTOs.User.UserDto? currentUser;
+    private int pendingCount = 3;
+    private int notificationCount = 2;
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentUser = null;
+        CheckIfMobile();
+        LoadUserPreferences();
+        StateHasChanged();
+
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                await Task.Delay(30000);
+                await InvokeAsync(StateHasChanged);
+            }
+        });
+    }
+
+    private void CheckIfMobile()
+    {
+        isMobile = false;
+        if (isMobile)
+        {
+            sidebarCollapsed = true;
+        }
+    }
+
+    private void LoadUserPreferences()
+    {
+        isDarkMode = false;
+    }
+
+
+    private void ToggleSidebar()
+    {
+        sidebarCollapsed = !sidebarCollapsed;
+    }
+
+    private void CloseSidebar()
+    {
+        if (isMobile)
+        {
+            sidebarCollapsed = true;
+        }
+    }
+
+    private void ToggleUserDropdown()
+    {
+        showUserDropdown = !showUserDropdown;
+        showNotifications = false;
+    }
+
+    private void ToggleNotifications()
+    {
+        showNotifications = !showNotifications;
+        showUserDropdown = false;
+    }
+
+    private void ToggleDarkMode()
+    {
+        isDarkMode = !isDarkMode;
+    }
+
+    private void ToggleFullscreen()
+    {
+    }
+
+    private void ToggleUserMenu()
+    {
+        showUserMenu = !showUserMenu;
+    }
+
+    private void ToggleFinanceMenu()
+    {
+        financeMenuOpen = !financeMenuOpen;
+    }
+
+    private void FilterMenu()
+    {
+    }
+
+    private void NavigateToProfile()
+    {
+        showUserMenu = false;
+        Navigation.NavigateTo("/panel/profile");
+    }
+
+    private void NavigateToSettings()
+    {
+        showUserMenu = false;
+        Navigation.NavigateTo("/panel/settings");
+    }
+
+    private async Task HandleLogout()
+    {
+        showUserDropdown = false;
+        showUserMenu = false;
+        Navigation.NavigateTo("/login");
+    }
+
+    private string GetActiveClass(string path)
+    {
+        var currentPath = new Uri(Navigation.Uri).AbsolutePath;
+        if (path == "/panel" && currentPath == "/panel")
+        {
+            return "active";
+        }
+        if (path != "/panel" && currentPath.StartsWith(path, StringComparison.OrdinalIgnoreCase))
+        {
+            return "active";
+        }
+        return "";
+    }
+
+    private async Task Logout()
+    {
+        await Http.GetAsync("api/auth/Logout");
+        Navigation.NavigateTo("/login");
+
+    }
+}

@@ -1,0 +1,151 @@
+﻿@page "/register"
+@inherits BaseComponent
+
+<h3>ثبت ‌نام کاربر جدید</h3>
+
+<EditForm Model="@registerUserDto" OnValidSubmit="HandleSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <label>نام</label>
+        <InputText @bind-Value="registerUserDto.FirstName" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>نام خانوادگی</label>
+        <InputText @bind-Value="registerUserDto.LastName" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>کد ملی</label>
+        <InputText @bind-Value="registerUserDto.IdCode" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>شماره موبایل</label>
+        <InputText @bind-Value="registerUserDto.Phone" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>ایمیل</label>
+        <InputText @bind-Value="registerUserDto.Email" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>رمز عبور</label>
+        <InputText @bind-Value="registerUserDto.Password" type="password" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>تکرار رمز عبور</label>
+        <InputText @bind-Value="registerUserDto.ConfirmPassword" type="password" class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+        @(isSubmitting ? "در حال ثبت..." : "ثبت‌نام")
+    </button>
+
+    @if (showSuccessMessage)
+    {
+        <div class="alert alert-success mt-3">
+            ثبت‌نام با موفقیت انجام شد 
+        </div>
+    }
+
+    @if (validationErrors.Any())
+    {
+        <div class="alert alert-danger mt-3">
+            @foreach (var error in validationErrors)
+            {
+                <div>@error.Value</div>
+            }
+        </div>
+    }
+</EditForm>
+
+@code {
+    private RegisterUserDto registerUserDto = new();
+    private bool isSubmitting = false;
+    private bool showSuccessMessage = false;
+    private Dictionary<string, string> validationErrors = new();
+
+    private async Task HandleSubmit()
+    {
+        validationErrors.Clear();
+
+        if (!ValidateForm())
+            return;
+
+        try
+        {
+            isSubmitting = true;
+
+            var response = await Http.PostAsJsonAsync("api/users/registerUser", registerUserDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                showSuccessMessage = true;
+                await Task.Delay(2000);
+                //To Do confraim register
+                Navigation.NavigateTo("/panel/users");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+                if (errorContent != null)
+                    validationErrors = errorContent;
+                else
+                    validationErrors["General"] = "خطا در ثبت‌نام. لطفاً دوباره تلاش کنید.";
+            }
+        }
+        catch (Exception ex)
+        {
+            validationErrors["General"] = $"خطا: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private bool ValidateForm()
+    {
+        bool isValid = true;
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.FirstName))
+        {
+            validationErrors["FirstName"] = "نام الزامی است.";
+            isValid = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerUserDto.LastName))
+        {
+            validationErrors["LastName"] = "نام خانوادگی الزامی است.";
+            isValid = false;
+        }
+
+        var f = ValidationHelpers.IsValidIranianNationalCode(registerUserDto.IdCode);
+        if (!ValidationHelpers.IsValidIranianNationalCode(registerUserDto.IdCode))
+        {
+            validationErrors["IdCode"] = "کد ملی وارد شده معتبر نیست.";
+            isValid = false;
+        }
+        var tt = ValidationHelpers.IsStrongPassword(registerUserDto.Password);
+        if (!ValidationHelpers.IsStrongPassword(registerUserDto.Password))
+        {
+            validationErrors["Password"] = "رمز عبور باید حداقل ۸ کاراکتر و شامل حرف بزرگ، کوچک، عدد و کاراکتر خاص باشد.";
+            isValid = false;
+        }
+
+        if (registerUserDto.Password != registerUserDto.ConfirmPassword)
+        {
+            validationErrors["ConfirmPassword"] = "تکرار رمز عبور مطابقت ندارد.";
+            isValid = false;
+        }
+
+        StateHasChanged();
+        return isValid;
+    }
+
+}

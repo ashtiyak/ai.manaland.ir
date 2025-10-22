@@ -1,0 +1,400 @@
+﻿@page "/panel/users/edit/{Id:int}"
+@attribute [Authorize(Policy = "AdminOrManager")]
+@inherits BaseComponent
+@layout PanelLayout
+
+<PageTitle>Edit User - Reservation System</PageTitle>
+
+<div class="edit-user-modern">
+    <header class="page-header-create">
+        <div class="header-content-create">
+            <div class="header-navigation">
+                <button class="back-button" @onclick="NavigateBack" aria-label="بازگشت به لیست کاربران">
+                    <i class="fas fa-arrow-right"></i>
+                    <span>بازگشت به کاربران</span>
+                </button>
+            </div>
+            <div class="header-title-section">
+                <div class="page-icon-create">
+                    <i class="fas fa-user-edit"></i>
+                </div>
+                <div class="page-title-info">
+                    <h1 class="page-title-create">ویرایش کاربر</h1>
+                    <p class="page-subtitle-create">مشخصات کاربر را به‌روزرسانی کنید</p>
+                </div>
+            </div>
+
+            <!-- Progress Indicator -->
+            <div class="progress-indicator">
+                <div class="progress-step @(currentStep == 1 ? "active" : "")" data-step="1">
+                    <span class="step-number">۱</span>
+                    <span class="step-title">اطلاعات شخصی</span>
+                </div>
+                <div class="progress-line @(currentStep > 1 ? "active" : "")"></div>
+                <div class="progress-step @(currentStep == 2 ? "active" : "")" data-step="2">
+                    <span class="step-number">۲</span>
+                    <span class="step-title">نقش و وضعیت</span>
+                </div>
+                <div class="progress-line @(currentStep > 2 ? "active" : "")"></div>
+                <div class="progress-step @(currentStep == 3 ? "active" : "")" data-step="3">
+                    <span class="step-number">۳</span>
+                    <span class="step-title">پیش‌نمایش و ذخیره</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="content-wrapper">
+        @if (isLoading)
+        {
+            <div class="loading-container">
+                <div class="loading-spinner">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>در حال بارگذاری اطلاعات کاربر...</p>
+                </div>
+            </div>
+        }
+        else if (user == null)
+        {
+            <div class="no-results">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h3>کاربر یافت نشد</h3>
+                <p>کاربری با شناسه‌ی موردنظر پیدا نشد.</p>
+                <button class="btn-modern btn-primary-modern" @onclick="NavigateBack">
+                    <i class="fas fa-arrow-right"></i>
+                    بازگشت به کاربران
+                </button>
+            </div>
+        }
+        else
+        {
+            <EditForm Model="updateUserCommand" OnValidSubmit="HandleSubmit">
+                <DataAnnotationsValidator />
+
+                <!-- Step 1: Personal Info -->
+                <div class="form-section-modern @(currentStep == 1 ? "active" : "")">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fas fa-user"></i></div>
+                        <div class="section-title-info">
+                            <h2 class="section-title">اطلاعات شخصی</h2>
+                            <p class="section-description">اطلاعات عمومی کاربر را ویرایش کنید</p>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-modern">
+                        <div class="form-group-modern">
+                            <label for="firstName" class="form-label">نام</label>
+                            <InputText id="firstName" @bind-Value="updateUserCommand.FirstName" class="form-input-modern" />
+                            <ValidationMessage For="@(() => updateUserCommand.FirstName)" />
+                        </div>
+                        <div class="form-group-modern">
+                            <label for="lastName" class="form-label">نام خانوادگی</label>
+                            <InputText id="lastName" @bind-Value="updateUserCommand.LastName" class="form-input-modern" />
+                            <ValidationMessage For="@(() => updateUserCommand.LastName)" />
+                        </div>
+                        <div class="form-group-modern">
+                            <label for="email" class="form-label">ایمیل</label>
+                            <InputText id="email" @bind-Value="updateUserCommand.Email" class="form-input-modern" />
+                            <ValidationMessage For="@(() => updateUserCommand.Email)" />
+                        </div>
+                        <div class="form-group-modern">
+                            <label for="phone" class="form-label">شماره تماس</label>
+                            <InputText id="phone" @bind-Value="updateUserCommand.Phone" class="form-input-modern" />
+                            <ValidationMessage For="@(() => updateUserCommand.Phone)" />
+                        </div>
+                    </div>
+
+                    <div class="form-step-actions">
+                        <button type="button" class="btn-modern btn-primary-modern" @onclick="NextStep">
+                            <i class="fas fa-arrow-left"></i> بعدی
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Role & Status -->
+                @if (isAdmin)
+                {
+                    <div class="form-section-modern @(currentStep == 2 ? "active" : "")">
+                        <div class="section-header">
+                            <div class="section-icon"><i class="fas fa-shield-alt"></i></div>
+                            <div class="section-title-info">
+                                <h2 class="section-title">نقش و وضعیت</h2>
+                                <p class="section-description">سطح دسترسی و وضعیت حساب را تعیین کنید</p>
+                            </div>
+                        </div>
+
+                        <div class="form-grid-modern">
+                            <div class="form-group-modern">
+                                <label for="role" class="form-label">نقش کاربر</label>
+                                <InputSelect id="role" @bind-Value="updateUserCommand.Role" class="form-select-modern">
+                                    @foreach (var role in Enum.GetValues<UserRole>())
+                                    {
+                                        <option value="@role">@role.GetDescription()</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => updateUserCommand.Role)" />
+                            </div>
+
+                            <div class="form-group-modern">
+                                <label for="isActive" class="form-label">وضعیت</label>
+                                <InputSelect id="isActive" @bind-Value="updateUserCommand.IsActive" class="form-select-modern">
+                                    <option value="true">فعال</option>
+                                    <option value="false">غیرفعال</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(() => updateUserCommand.IsActive)" />
+                            </div>
+                        </div>
+
+                        <div class="form-step-actions">
+                            <button type="button" class="btn-modern btn-secondary-modern" @onclick="PreviousStep">
+                                <i class="fas fa-arrow-right"></i> قبلی
+                            </button>
+                            <button type="button" class="btn-modern btn-primary-modern" @onclick="NextStep">
+                                <i class="fas fa-arrow-left"></i> بعدی
+                            </button>
+                        </div>
+                    </div>
+                }
+
+                <!-- Step 3: Preview -->
+                <div class="form-section-modern @(currentStep == 3 ? "active" : "")">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fas fa-eye"></i></div>
+                        <div class="section-title-info">
+                            <h2 class="section-title">پیش‌نمایش و ذخیره</h2>
+                            <p class="section-description">قبل از ذخیره، اطلاعات کاربر را بررسی کنید</p>
+                        </div>
+                    </div>
+
+                    <div class="preview-card">
+                        <div class="preview-item">
+                            <span class="preview-label">نام کامل:</span>
+                            <span class="preview-value">@($"{updateUserCommand.FirstName} {updateUserCommand.LastName}")</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">ایمیل:</span>
+                            <span class="preview-value">@updateUserCommand.Email</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">تلفن:</span>
+                            <span class="preview-value">@updateUserCommand.Phone</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">شغل:</span>
+                            <span class="preview-value">@updateUserCommand.SectionOrganization</span>
+                        </div>
+  
+                        @if (isAdmin)
+                        {
+                            <div class="preview-item">
+                                <span class="preview-label">نقش:</span>
+                                <span class="preview-value">@updateUserCommand.Role</span>
+                            </div>
+                            <div class="preview-item">
+                                <span class="preview-label">وضعیت:</span>
+                                <span class="preview-value status @(updateUserCommand.IsActive ? "active" : "inactive")">
+                                    @(updateUserCommand.IsActive ? "فعال" : "غیرفعال")
+                                </span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-step-actions">
+                        <button type="button" class="btn-modern btn-secondary-modern" @onclick="PreviousStep">
+                            <i class="fas fa-arrow-right"></i> قبلی
+                        </button>
+                        <button type="submit" class="btn-modern btn-primary-modern" disabled="@isSubmitting">
+                            @if (isSubmitting)
+                            {
+                                <span class="spinner-small">در حال ذخیره...</span>
+
+                            }
+                            else
+                            {
+                                <p>
+                                    <i class="fas fa-save"></i>
+                                    ذخیره تغییرات
+                                </p>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+        }
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-toast">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>@errorMessage</span>
+                <button @onclick="() => errorMessage = string.Empty">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+    private int currentStep = 1;
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private string errorMessage = string.Empty;
+    private UserDto? user;
+    private UpdateUserCommand updateUserCommand = new();
+    private bool isAdmin = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        await LoadUser();
+        await CheckUserRole();
+    }
+
+    private async Task LoadUser()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = string.Empty;
+            StateHasChanged();
+
+            var response = await Http.GetAsync($"api/users/{Id}");
+            if (response.IsSuccessStatusCode)
+            {
+                user = await response.Content.ReadFromJsonAsync<UserDto>();
+                if (user != null)
+                {
+                    updateUserCommand = new UpdateUserCommand
+                    {
+                        Id = user.Id,
+                        FirstName = user.FirstName,
+                        LastName = user.LastName,
+                        Email = user.Email,
+                        Phone = user.Phone,
+                        SectionOrganization = user.SectionOrganization,
+                        Role = user.Role,
+                        IsActive = user.IsActive
+                    };
+                }
+            }
+            else
+            {
+                errorMessage = "Failed to load user. Please try again.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading user: {ex.Message}");
+            errorMessage = "An error occurred while loading user.";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CheckUserRole()
+    {
+        try
+        {
+            var response = await Http.GetAsync("api/users/me");
+            if (response.IsSuccessStatusCode)
+            {
+                var currentUser = await response.Content.ReadFromJsonAsync<UserDto>();
+                isAdmin = currentUser?.Role == UserRole.Admin;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error checking user role: {ex.Message}");
+            isAdmin = false;
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        try
+        {
+            isSubmitting = true;
+            errorMessage = string.Empty;
+            StateHasChanged();
+
+            var response = await Http.PutAsJsonAsync($"api/users/{Id}", updateUserCommand);
+            if (response.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/panel/users");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                errorMessage = errorContent?.Message ?? "Failed to update user.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error updating user: {ex.Message}");
+            errorMessage = "An error occurred while updating the user.";
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
+    }
+
+    private void NavigateBack()
+    {
+        try
+        {
+            Navigation.NavigateTo("/panel/users");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Navigation error: {ex.Message}");
+            errorMessage = "Failed to navigate back.";
+        }
+    }
+
+    private class ErrorResponse
+    {
+        public string Message { get; set; } = string.Empty;
+    }
+    private void NextStep()
+    {
+        if (currentStep < 3)
+        {
+            if (!isAdmin)
+            {
+                currentStep+=2;
+            }
+            else
+            {
+                currentStep ++;
+            }
+        }
+
+    }
+
+    private void PreviousStep()
+    {
+        if (currentStep > 1)
+        {
+            if (!isAdmin)
+            {
+                currentStep -= 2;
+            }
+            else
+            {
+                currentStep--;
+            }
+
+        }
+    }
+}

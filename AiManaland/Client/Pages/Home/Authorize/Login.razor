@@ -1,0 +1,70 @@
+@page "/"
+
+@inherits BaseComponent
+
+
+<h3>Login</h3>
+
+<div class="login-form">
+    <div>
+        <label>Username:</label>
+        <input @bind="username" />
+    </div>
+    <div>
+        <label>Password:</label>
+        <input type="password" @bind="password" />
+    </div>
+    <div>
+        <button @onclick="LoginAsync" disabled="@isLoading">Login</button>
+    </div>
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <p style="color:red">@errorMessage</p>
+    }
+</div>
+
+@code {
+    private string username = "";
+    private string password = "";
+    private string errorMessage = "";
+    private bool isLoading = false;
+
+    private async Task LoginAsync()
+    {
+        isLoading = true;
+        errorMessage = "";
+
+        try
+        {
+            LoginDto loginDto = new LoginDto
+            {
+                CodeId = username,
+                Password = password
+            };
+
+            var response = await Http.PostAsJsonAsync("api/auth/Login", loginDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                LoginResponseDto user = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+                // کوکی‌ها خودکار توسط مرورگر مدیریت می‌شوند
+                // بعد از لاگین، مثلا به صفحه اصلی برو
+                // await _localStorage.SetItemAsync("access_token", user.Tokenaccess);
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                var text = await response.Content.ReadAsStringAsync();
+                errorMessage = $"Login failed: {text}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
